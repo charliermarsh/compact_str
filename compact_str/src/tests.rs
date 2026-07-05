@@ -2041,3 +2041,9 @@ fn test_repeat_capacity_overflow() {
     let s = CompactString::new("abc");
     let _ = s.repeat(usize::MAX);
 }
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn try_with_capacity_rejects_unrepresentable_capacity() {
+    assert!(CompactString::try_with_capacity(usize::MAX).is_err());
+}

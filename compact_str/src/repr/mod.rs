@@ -19,7 +19,7 @@ mod traits;
 
 use alloc::string::String;
 
-use capacity::Capacity;
+use capacity::{Capacity, MAX_VALUE};
 use heap::HeapBuffer;
 use inline::InlineBuffer;
 use last_utf8_char::LastByte;
@@ -141,12 +141,19 @@ impl Repr {
     #[inline]
     pub(crate) fn from_string(s: String, should_inline: bool) -> Result<Self, ReserveError> {
         let og_cap = s.capacity();
-        let cap = Capacity::new(og_cap);
 
         #[cold]
         fn capacity_on_heap(s: String) -> Result<Repr, ReserveError> {
             HeapBuffer::new(s.as_str()).map(Repr::from_heap)
         }
+
+        // `Capacity` stores one byte of the representation as its discriminant. If a future
+        // 64-bit target can allocate beyond the remaining bytes, copy into a representable buffer
+        // instead of constructing an invalid representation.
+        if og_cap > MAX_VALUE {
+            return capacity_on_heap(s);
+        }
+        let cap = Capacity::new(og_cap);
 
         #[cold]
         fn empty() -> Result<Repr, ReserveError> {

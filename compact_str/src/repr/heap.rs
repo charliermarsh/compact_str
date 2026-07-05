@@ -2,6 +2,8 @@ use core::alloc::Layout;
 use core::{cmp, mem, ptr};
 
 use super::capacity::Capacity;
+#[cfg(target_pointer_width = "64")]
+use super::capacity::MAX_VALUE;
 use super::{Repr, MAX_SIZE};
 use crate::{ReserveError, UnwrapWithMsg};
 
@@ -265,6 +267,10 @@ impl Drop for HeapBuffer {
 pub(crate) fn allocate_ptr(capacity: usize) -> Result<(Capacity, ptr::NonNull<u8>), ReserveError> {
     // We allocate at least MIN_HEAP_SIZE bytes because we need to allocate at least one byte
     let capacity = capacity.max(MIN_HEAP_SIZE);
+    #[cfg(target_pointer_width = "64")]
+    if capacity > MAX_VALUE {
+        return Err(ReserveError(()));
+    }
     let cap = Capacity::new(capacity);
 
     // HeapBuffer doesn't support 0 sized allocations, we should always allocate at least
