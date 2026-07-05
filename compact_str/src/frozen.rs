@@ -38,6 +38,8 @@ const TAIL_SIZE: usize = REPR_SIZE - mem::size_of::<*const ()>() - 1;
 /// atomic reference-count operations.
 ///
 /// `FrozenCompactString` and `Option<FrozenCompactString>` are both 16 bytes on supported targets.
+/// The type is only available on targets with pointer-width atomic operations
+/// (`target_has_atomic = "ptr"`), as required by its shared [`Arc`] storage.
 #[repr(transparent)]
 pub struct FrozenCompactString(FrozenRepr);
 

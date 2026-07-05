@@ -26,10 +26,13 @@ use core::{fmt, mem, slice};
 use std::ffi::OsStr;
 
 mod features;
+#[cfg(target_has_atomic = "ptr")]
 mod frozen;
 mod macros;
 mod unicode_data;
 
+#[cfg(target_has_atomic = "ptr")]
+#[cfg_attr(docsrs, doc(cfg(target_has_atomic = "ptr")))]
 pub use frozen::{FrozenCompactString, FROZEN_INLINE_CAPACITY};
 
 mod repr;
