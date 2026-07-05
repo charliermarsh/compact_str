@@ -131,6 +131,27 @@ fn proptest_string_iterator_roundtrips(
 
 #[proptest]
 #[cfg_attr(miri, ignore)]
+fn proptest_from_slices_roundtrips(#[strategy(rand_unicode_collection())] collection: Vec<String>) {
+    let compact = CompactString::from_slices(&collection);
+    let expected = collection.concat();
+    prop_assert_eq!(expected, compact);
+}
+
+#[test]
+fn from_slices_allocates_exact_capacity() {
+    let compact = CompactString::from_slices(&[
+        "a string that is longer than the inline capacity",
+        ".suffix",
+    ]);
+    assert_eq!(
+        compact,
+        "a string that is longer than the inline capacity.suffix"
+    );
+    assert_eq!(compact.capacity(), compact.len());
+}
+
+#[proptest]
+#[cfg_attr(miri, ignore)]
 fn proptest_from_bytes_roundtrips(#[strategy(rand_unicode())] word: String) {
     let bytes = word.into_bytes();
     let compact = CompactString::from_utf8(&bytes).unwrap();

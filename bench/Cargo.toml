@@ -40,3 +40,7 @@ harness = false
 [[bench]]
 name = "safe_codegen"
 harness = false
+
+[[bench]]
+name = "exact_concat"
+harness = false

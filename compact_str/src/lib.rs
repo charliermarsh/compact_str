@@ -207,6 +207,39 @@ impl CompactString {
         Ok(CompactString(repr))
     }
 
+    /// Concatenates a slice of string-like values into a [`CompactString`].
+    ///
+    /// The required capacity is computed up front, so heap-backed results require
+    /// only one allocation.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the combined length overflows `usize` or if allocation fails.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use compact_str::CompactString;
+    ///
+    /// let parts = ["foo", ".", "bar"];
+    /// assert_eq!(CompactString::from_slices(&parts), "foo.bar");
+    /// ```
+    #[inline]
+    #[track_caller]
+    pub fn from_slices<T: AsRef<str>>(slices: &[T]) -> Self {
+        let capacity = slices
+            .iter()
+            .map(|slice| slice.as_ref().len())
+            .try_fold(0usize, usize::checked_add)
+            .expect("capacity overflow");
+
+        let mut result = Self::with_capacity(capacity);
+        for slice in slices {
+            result.push_str(slice.as_ref());
+        }
+        result
+    }
+
     /// Creates a new inline [`CompactString`] from `&'static str` at compile time.
     /// Complexity: O(1). As an optimization, short strings get inlined.
     ///
