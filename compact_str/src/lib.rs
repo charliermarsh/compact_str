@@ -26,8 +26,11 @@ use core::{fmt, mem, slice};
 use std::ffi::OsStr;
 
 mod features;
+mod frozen;
 mod macros;
 mod unicode_data;
+
+pub use frozen::{FrozenCompactString, FROZEN_INLINE_CAPACITY};
 
 mod repr;
 use repr::Repr;

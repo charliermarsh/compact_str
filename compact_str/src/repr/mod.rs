@@ -22,7 +22,7 @@ use alloc::string::String;
 use capacity::{Capacity, MAX_VALUE};
 use heap::HeapBuffer;
 use inline::InlineBuffer;
-use last_utf8_char::LastByte;
+pub(crate) use last_utf8_char::LastByte;
 use static_str::StaticStr;
 pub(crate) use traits::IntoRepr;
 
