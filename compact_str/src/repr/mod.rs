@@ -61,6 +61,24 @@ unsafe impl Send for Repr {}
 unsafe impl Sync for Repr {}
 
 impl Repr {
+    /// Infallible variant of [`Repr::new`] that panics on allocation failure.
+    ///
+    /// Keeping the inline arm out of the `Result` machinery lets LLVM drop the dead unwrap check
+    /// from the hot inline path.
+    #[inline]
+    #[track_caller]
+    pub(crate) fn new_panic(text: &str) -> Self {
+        let len = text.len();
+        if len == 0 {
+            EMPTY
+        } else if len <= MAX_SIZE {
+            // SAFETY: We checked that the length of text is less than or equal to MAX_SIZE.
+            Repr::from_inline(unsafe { InlineBuffer::new(text) })
+        } else {
+            Repr::from_heap(HeapBuffer::new(text).unwrap_with_msg())
+        }
+    }
+
     #[inline]
     pub(crate) fn new(text: &str) -> Result<Self, ReserveError> {
         let len = text.len();
@@ -94,6 +112,17 @@ impl Repr {
             Ok(EMPTY)
         } else {
             HeapBuffer::with_capacity(capacity).map(Repr::from_heap)
+        }
+    }
+
+    /// Infallible variant of [`Repr::with_capacity`] that panics on allocation failure.
+    #[inline]
+    #[track_caller]
+    pub(crate) fn with_capacity_panic(capacity: usize) -> Self {
+        if capacity <= MAX_SIZE {
+            EMPTY
+        } else {
+            Repr::from_heap(HeapBuffer::with_capacity(capacity).unwrap_with_msg())
         }
     }
 
