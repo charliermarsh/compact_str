@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use compact_str::CompactString;
-use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 
 static VERY_LONG_STR: &str = include_str!("../data/moby10b.txt");
 
@@ -110,6 +110,22 @@ fn compact_string_extend_chars_heap_20(c: &mut Criterion) {
             compact.extend((0..20).map(|_| '!'));
         })
     });
+}
+
+fn compact_string_repeat(c: &mut Criterion) {
+    let compact = CompactString::new("ab");
+    let mut group = c.benchmark_group("repeat");
+
+    // ty folds repeated string literals up to a 4 KiB result.
+    for output_len in [8, 64, 4096] {
+        let n = output_len / compact.len();
+        group.throughput(Throughput::Bytes(output_len as u64));
+        group.bench_with_input(BenchmarkId::from_parameter(output_len), &n, |b, &n| {
+            b.iter(|| black_box(&compact).repeat(black_box(n)))
+        });
+    }
+
+    group.finish();
 }
 
 fn compact_string_from_string_inline(c: &mut Criterion) {
@@ -285,6 +301,7 @@ criterion_group!(
     compact_string_extend_chars_short,
     compact_string_extend_chars_inline_to_heap_20,
     compact_string_extend_chars_heap_20,
+    compact_string_repeat,
     compact_string_from_string_inline,
     compact_string_from_string_heap,
     compact_string_from_string_heap_long

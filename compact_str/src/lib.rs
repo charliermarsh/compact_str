@@ -932,10 +932,25 @@ impl CompactString {
         } else if n == 1 {
             self.clone()
         } else {
-            let cap = self.len().checked_mul(n).expect("capacity overflow");
-            let mut out = Self::with_capacity(cap);
-            (0..n).for_each(|_| out.push_str(self));
-            out
+            let len = self.len();
+            let cap = len.checked_mul(n).expect("capacity overflow");
+            if cap <= repr::MAX_SIZE {
+                let mut out = Self::with_capacity(cap);
+                let dst = out.as_mut_ptr();
+                for offset in (0..cap).step_by(len) {
+                    // SAFETY: `out` was created with capacity `cap`, each copy writes a
+                    // non-overlapping `len`-byte chunk within that capacity, and
+                    // repeating valid UTF-8 produces valid UTF-8.
+                    unsafe {
+                        core::ptr::copy_nonoverlapping(self.as_ptr(), dst.add(offset), len);
+                    }
+                }
+                // SAFETY: The loop initialized all `cap` bytes with valid UTF-8.
+                unsafe { out.set_len(cap) };
+                out
+            } else {
+                self.as_str().repeat(n).into()
+            }
         }
     }
 
