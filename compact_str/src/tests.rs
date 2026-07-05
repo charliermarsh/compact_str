@@ -1739,6 +1739,22 @@ fn proptest_repeat(n: u16, s: String) {
 }
 
 #[test]
+fn test_repeat() {
+    assert_eq!(CompactString::new("").repeat(usize::MAX), "");
+    assert_eq!(CompactString::new("abc").repeat(0), "");
+    assert_eq!(CompactString::new("abc").repeat(1), "abc");
+    assert_eq!(CompactString::new("🦀é").repeat(3), "🦀é🦀é🦀é");
+
+    let inline = CompactString::new("x").repeat(MAX_SIZE);
+    assert_eq!(inline, "x".repeat(MAX_SIZE));
+    assert!(!inline.is_heap_allocated());
+
+    let heap = CompactString::new("x").repeat(MAX_SIZE + 1);
+    assert_eq!(heap, "x".repeat(MAX_SIZE + 1));
+    assert!(heap.is_heap_allocated());
+}
+
+#[test]
 fn test_from_utf16x() {
     let dancing_men = b"\x3d\xd8\x6f\xdc\x0d\x20\x42\x26\x0f\xfe";
     assert_eq!(CompactString::from_utf16le(dancing_men).unwrap(), "👯‍♂️");
