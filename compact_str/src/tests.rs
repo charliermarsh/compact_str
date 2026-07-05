@@ -69,6 +69,49 @@ fn proptest_strings_allocated_properly(#[strategy(rand_unicode())] word: String)
     assert_allocated_properly(&compact);
 }
 
+#[test]
+fn test_new_owned_string_reuses_heap_allocation() {
+    let value = "a".repeat(MAX_SIZE + 1);
+    let ptr = value.as_ptr();
+    let capacity = value.capacity();
+    let compact = CompactString::new(value);
+    assert_eq!(compact.as_ptr(), ptr);
+    assert_eq!(compact.capacity(), capacity);
+
+    let value = "b".repeat(MAX_SIZE + 1);
+    let ptr = value.as_ptr();
+    let capacity = value.capacity();
+    let compact = CompactString::try_new(value).unwrap();
+    assert_eq!(compact.as_ptr(), ptr);
+    assert_eq!(compact.capacity(), capacity);
+}
+
+#[test]
+fn test_new_owned_string_still_inlines() {
+    let mut value = String::with_capacity(MAX_SIZE * 2);
+    value.push_str("short");
+
+    let compact = CompactString::try_new(value).unwrap();
+    assert_eq!(compact, "short");
+    assert!(!compact.is_heap_allocated());
+}
+
+#[test]
+fn test_new_accepts_borrowed_as_ref() {
+    struct Borrowed<'a>(&'a str);
+
+    impl AsRef<str> for Borrowed<'_> {
+        fn as_ref(&self) -> &str {
+            self.0
+        }
+    }
+
+    let value = "a".repeat(MAX_SIZE + 1);
+    let compact = CompactString::new(Borrowed(&value));
+    assert_eq!(compact, value);
+    assert_ne!(compact.as_ptr(), value.as_ptr());
+}
+
 #[proptest]
 #[cfg_attr(miri, ignore)]
 fn proptest_char_iterator_roundtrips(#[strategy(rand_unicode())] word: String) {
