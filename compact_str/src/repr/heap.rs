@@ -116,6 +116,10 @@ impl HeapBuffer {
 
         // Always allocate at least MIN_HEAP_SIZE
         let new_capacity = cmp::max(new_capacity, MIN_HEAP_SIZE);
+        #[cfg(target_pointer_width = "64")]
+        if new_capacity > MAX_VALUE {
+            return Err(());
+        }
         // N.B. must be computed _after_ the MIN_HEAP_SIZE clamp so the stored capacity matches the
         // layout we actually (re)allocate with, otherwise dealloc/realloc get a mismatched layout.
         let new_cap = Capacity::new(new_capacity);
@@ -429,6 +433,8 @@ mod test {
     use test_case::test_case;
 
     use super::{HeapBuffer, MIN_HEAP_SIZE};
+    #[cfg(target_pointer_width = "64")]
+    use crate::CompactString;
 
     const EIGHTEEN_MB: usize = 18 * 1024 * 1024;
 
@@ -537,6 +543,17 @@ mod test {
         assert_eq!(h.realloc(target), Ok(MIN_HEAP_SIZE));
         assert_eq!(h.capacity(), MIN_HEAP_SIZE);
         // Drop runs dealloc with the stored capacity; under miri this fails if the layout is wrong.
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn test_try_reserve_rejects_unrepresentable_reallocation() {
+        let mut string = CompactString::with_capacity(MIN_HEAP_SIZE);
+        let original_capacity = string.capacity();
+
+        assert!(string.try_reserve(super::MAX_VALUE + 1).is_err());
+        assert_eq!(string.capacity(), original_capacity);
+        assert!(string.is_empty());
     }
 
     #[test_case(&[42; 0]; "empty")]
