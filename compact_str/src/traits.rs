@@ -56,6 +56,18 @@ pub trait ToCompactString {
 unsafe impl LifetimeFree for CompactString {}
 unsafe impl LifetimeFree for Repr {}
 
+impl ToCompactString for str {
+    #[inline]
+    fn to_compact_string(&self) -> CompactString {
+        CompactString::new(self)
+    }
+
+    #[inline]
+    fn try_to_compact_string(&self) -> Result<CompactString, ToCompactStringError> {
+        Ok(CompactString(Repr::new(self)?))
+    }
+}
+
 /// # Panics
 ///
 /// In this implementation, the `to_compact_string` method panics if the `Display` implementation
@@ -209,6 +221,21 @@ mod tests {
 
     use super::{CompactStringExt, ToCompactString};
     use crate::CompactString;
+
+    #[test]
+    fn str_to_compact_string() {
+        fn convert_unsized<T: ToCompactString + ?Sized>(value: &T) -> CompactString {
+            value.to_compact_string()
+        }
+
+        for value in ["module", "package.submodule.long_name"] {
+            // Instantiating this helper with `str` proves that method resolution can use the
+            // explicit unsized implementation instead of the blanket implementation for `&str`.
+            let compact = convert_unsized::<str>(value);
+            assert_eq!(compact, value);
+            assert_eq!(value.try_to_compact_string().unwrap(), value);
+        }
+    }
 
     #[test]
     fn test_join() {
